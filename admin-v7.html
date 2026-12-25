@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Shadow Compliance — Admin</title>
+<style>
+:root{--charcoal:#1C1C1E;--amber:#D97706;--slate:#64748B;--red:#DC2626;--green:#16A34A;--bg:#F4F4F5}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--charcoal);padding:14px}
+header{background:var(--charcoal);color:#fff;padding:16px;border-radius:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{font-size:18px;letter-spacing:1px}.tag{color:var(--amber);font-size:11px;font-weight:600}
+button{background:var(--amber);color:#fff;border:0;padding:7px 12px;border-radius:7px;font-weight:600;cursor:pointer;font-size:12px}
+button.ghost{background:#3F3F46}button.sm{padding:5px 8px;font-size:11px}button:hover{opacity:.9}
+nav{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+nav button{background:#E4E4E7;color:var(--charcoal)}nav button.active{background:var(--charcoal);color:#fff}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{font-size:14px;margin-bottom:9px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stat{background:#FAFAFA;border-radius:9px;padding:10px;border-left:4px solid var(--slate)}
+.stat.red{border-color:var(--red)}.stat.amber{border-color:var(--amber)}.stat.green{border-color:var(--green)}
+.stat .n{font-size:20px;font-weight:700}.stat .l{font-size:9px;color:var(--slate);text-transform:uppercase;letter-spacing:.5px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:6px;text-align:left;border-bottom:1px solid #E4E4E7}
+th{background:#FAFAFA;font-size:10px;text-transform:uppercase;color:var(--slate)}
+input,select,textarea{width:100%;padding:6px;border:1px solid #D4D4D8;border-radius:6px;font-size:12px;font-family:inherit}
+.badge{display:inline-block;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:700}
+.badge.red{background:#FEE2E2;color:var(--red)}.badge.amber{background:#FEF3C7;color:#B45309}.badge.green{background:#DCFCE7;color:var(--green)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.row>*{flex:1;min-width:100px}
+.hidden{display:none}.small{font-size:11px;color:var(--slate)}
+.clientbar{display:flex;gap:6px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.clientbar select{max-width:240px}
+#loginScreen{position:fixed;inset:0;background:#1C1C1E;color:#fff;display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px}
+#loginScreen .box{background:#2A2A2E;padding:24px;border-radius:14px;width:100%;max-width:340px}
+#loginScreen h2{color:#D97706;font-size:16px;margin-bottom:14px;letter-spacing:1px}
+#loginScreen input{width:100%;padding:11px;margin-bottom:10px;border:1px solid #444;border-radius:8px;background:#1C1C1E;color:#fff;font-size:15px}
+#loginScreen button{width:100%;padding:12px;background:#D97706;color:#fff;border:0;border-radius:8px;font-weight:700;font-size:15px;cursor:pointer}
+#appWrap{display:none}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="box">
+    <h2>▰ SHADOW COMPLIANCE</h2>
+    <input id="loginUser" placeholder="Username">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button onclick="doLogin()">Sign In</button>
+    <div id="loginErr" style="color:#DC2626;font-size:12px;margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="appWrap">
+<header>
+  <div><h1>▰ SHADOW COMPLIANCE</h1><div class="tag">Let me be your Shadow.</div></div>
+  <div style="display:flex;gap:6px">
+    <button class="ghost" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<div class="clientbar">
+  <span class="small">CLIENT:</span>
+  <select id="clientSel" onchange="switchClient(this.value)"></select>
+  <button class="sm" onclick="addClient()">+ New Client</button>
+</div>
+
+<nav>
+  <button class="active" onclick="show('dash',this)">Dashboard</button>
+  <button onclick="show('equip',this)">Equipment</button>
+  <button onclick="show('drivers',this)">Drivers</button>
+  <button onclick="show('defects',this)">Defects</button>
+  <button onclick="show('tank',this)">Cargo Tank</button>
+</nav>
+
+<section id="dash" class="card">
+  <h2>Dashboard — <span id="today"></span></h2>
+  <div class="grid" id="stats"></div>
+</section>
+
+<section id="equip" class="card hidden">
+  <h2>Equipment Inventory</h2>
+  <div class="row">
+    <input id="f_unit" placeholder="Unit #">
+    <input id="f_vin" placeholder="VIN / Serial">
+    <button onclick="addEquip()">Add</button>
+  </div>
+  <table><thead><tr><th>Unit</th><th>VIN</th><th></th></tr></thead><tbody id="equipBody"></tbody></table>
+</section>
+
+<section id="drivers" class="card hidden">
+  <h2>Drivers</h2>
+  <div class="row">
+    <input id="d_name" placeholder="Driver name">
+    <button onclick="addDriver()">Add</button>
+  </div>
+  <table><thead><tr><th>Driver</th><th></th></tr></thead><tbody id="driverBody"></tbody></table>
+</section>
+
+<section id="defects" class="card hidden">
+  <h2>Defects</h2>
+  <div class="row">
+    <input id="x_unit" placeholder="Unit #">
+    <input id="x_desc" placeholder="What's wrong">
+    <button onclick="addDefect()">Add Defect</button>
+  </div>
+  <table><thead><tr><th>Date</th><th>Unit</th><th>Description</th><th></th></tr></thead><tbody id="defectBody"></tbody></table>
+</section>
+
+<section id="tank" class="card hidden">
+  <h2>Cargo Tank Clock</h2>
+  <div class="row">
+    <input id="t_unit" placeholder="Unit">
+    <input id="t_v" type="date" title="Last V annual">
+    <input id="t_i" type="date" title="Last I 5-year">
+    <button onclick="addTank()">Add</button>
+  </div>
+  <table><thead><tr><th>Unit</th><th>V Next</th><th>I Next</th><th></th></tr></thead><tbody id="tankBody"></tbody></table>
+</section>
+
+<div style="text-align:center;font-size:11px;color:#64748B;margin-top:20px">
+© 2026 Shadow Compliance. All rights reserved. "Let me be your Shadow." is a trademark of Shadow Compliance.
+</div>
+</div>
+
+<script>
+const SUPA_URL='https://mljygwnwxlrhgpegojaru.supabase.co/rest/v1/snapshots';
+const SUPA_KEY='PASTE_YOUR_ANON_PUBLIC_KEY_HERE';
+const SESSION_KEY='shadow_session';
+const store=JSON.parse(localStorage.getItem('shadow7')||'{}');
+if(!store.clients){store.clients={};store.active=null;store.clients['Client 1']=blank()}
+function blank(){return{equip:[],drivers:[],defects:[],tank:[],_token:null}}
+function C(){return store.clients[store.active]}
+function save(){localStorage.setItem('shadow7',JSON.stringify(store));render()}
+const today=()=>new Date().toISOString().slice(0,10);
+const plus=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const days=d=>Math.ceil((new Date(d)-new Date(today()))/86400000);
+const badge=n=>n<=30?'red':n<=90?'amber':'green';
+
+function isLoggedIn(){try{const s=JSON.parse(localStorage.getItem(SESSION_KEY)||'{}');return s.token&&s.expires>Date.now()}catch(e){return false}}
+function showApp(){document.getElementById('loginScreen').style.display='none';document.getElementById('appWrap').style.display='block';render()}
+function doLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  if(u==='shadow'){
+    localStorage.setItem(SESSION_KEY,JSON.stringify({token:'local-test',expires:Date.now()+999999999,user:u}));
+    showApp();
+  } else {
+    document.getElementById('loginErr').textContent='Username must be shadow';
+  }
+}
+function logout(){localStorage.removeItem(SESSION_KEY);location.reload()}
+if(isLoggedIn())showApp();
+
+function fillClients(){document.getElementById('clientSel').innerHTML=Object.keys(store.clients).map(c=>`<option ${c===store.active?'selected':''}>${c}</option>`).join('')}
+function switchClient(c){store.active=c;save()}
+function addClient(){const n=prompt('Client name:');if(!n||store.clients[n])return;store.clients[n]=blank();store.active=n;save()}
+function show(id,btn){document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');render()}
+function addEquip(){C().equip.push({u:f_unit.value,v:f_vin.value});f_unit.value=f_vin.value='';save()}
+function addDriver(){C().drivers.push({n:d_name.value});d_name.value='';save()}
+function addDefect(){C().defects.push({date:today(),u:x_unit.value,desc:x_desc.value});x_unit.value=x_desc.value='';save()}
+function addTank(){C().tank.push({u:t_unit.value,v:t_v.value,i:t_i.value});t_unit.value='';save()}
+function del(k,i){C()[k].splice(i,1);save()}
+function render(){
+  if(!store.active)store.active=Object.keys(store.clients)[0];
+  fillClients();const c=C();
+  document.getElementById('today').textContent=new Date().toLocaleDateString();
+  const openDef=c.defects.length;
+  document.getElementById('stats').innerHTML=`<div class="stat ${openDef?'red':'green'}"><div class="n">${openDef}</div><div class="l">Defects</div></div>`;
+  document.getElementById('equipBody').innerHTML=c.equip.map((x,i)=>`<tr><td>${x.u}</td><td>${x.v}</td><td><button class="sm ghost" onclick="del('equip',${i})">×</button></td></tr>`).join('');
+  document.getElementById('driverBody').innerHTML=c.drivers.map((x,i)=>`<tr><td>${x.n}</td><td><button class="sm ghost" onclick="del('drivers',${i})">×</button></td></tr>`).join('');
+  document.getElementById('defectBody').innerHTML=c.defects.map((x,i)=>`<tr><td>${x.date}</td><td>${x.u}</td><td>${x.desc}</td><td><button class="sm ghost" onclick="del('defects',${i})">×</button></td></tr>`).join('');
+  document.getElementById('tankBody').innerHTML=c.tank.map((x,i)=>`<tr><td>${x.u}</td><td>${x.v?plus(x.v,365):''}</td><td>${x.i?plus(x.i,1825):''}</td><td><button class="sm ghost" onclick="del('tank',${i})">×</button></td></tr>`).join('');
+}
+render();
+</script>
+</body>
+</html>
